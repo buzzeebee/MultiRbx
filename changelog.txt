@@ -1,3 +1,7 @@
+## 0.9.13
+! Start with Windows | The startup entry can only be set by the real MultiRbx.exe, so a test or renamed copy can no longer take it over and stop MultiRbx opening at sign-in. Disabling MultiRbx in Task Manager > Startup now shows as off in Settings, and turning it back on clears that.
+! Updates | After an update, MultiRbx comes back hidden in the tray if it was hidden before.
+! Security | Game names from Roblox can no longer break the saved games list. The launch ticket and pasted share links are checked before use. The Codes checker only follows redirects to allowed https sites, ignores non-https search results, and gives up on pages that take too long to read.
 ## 0.9.12
 + In-game panel | Press Home while Roblox is open to bring your alts into your main's server. Send everyone with one key or pick alts with the number keys, Leave a single alt or everyone, and pin the panel so it stays up. Your main is always the first card. Each card shows how long that account has been in its game. The Codes button lists the working codes for your main's game with one-click Copy. The gear opens panel settings: transparency, pop-up animation, close after sending, the open key (Home, Insert, End, Page Up/Down, F8-F10) and a small session timer you can drag to any corner of the screen. Turn it off in Settings.
 ! Session timer | The overlay timer now shows its numbers and can be dragged while the panel is open, and it no longer blocks clicks when the panel is closed.

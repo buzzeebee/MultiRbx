@@ -816,10 +816,12 @@ partial class Program
         catch { }
     }
 
+    // the games file is tab/newline delimited: a name from the Roblox API must never add a field or a row
+    static string GameField(string v) { return (v ?? "").Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' '); }
     static void SaveGames()
     {
         StringBuilder sb = new StringBuilder(selectedGame + "\n");
-        foreach (Game g in Games()) sb.Append(g.Label + "\t" + g.PlaceId + "\t" + g.Code + "\t" + g.Name + "\n");
+        foreach (Game g in Games()) sb.Append(GameField(g.Label) + "\t" + g.PlaceId + "\t" + GameField(g.Code) + "\t" + GameField(g.Name) + "\n");
         WriteSecure(gameStore, sb.ToString());
     }
 
@@ -1521,7 +1523,7 @@ partial class Program
             if (a.Expired) continue;
             try
             {
-                string resp = PostJson("https://apis.roblox.com/sharelinks/v1/resolve-link", "{\"linkId\":\"" + share + "\",\"linkType\":\"Server\"}", a.Cookie);
+                string resp = PostJson("https://apis.roblox.com/sharelinks/v1/resolve-link", "{\"linkId\":\"" + share.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\",\"linkType\":\"Server\"}", a.Cookie);
                 Dictionary<string, object> d = J(resp);
                 if (d.ContainsKey("privateServerInviteData") && d["privateServerInviteData"] != null)
                 {
@@ -1817,6 +1819,7 @@ partial class Program
     static void Launch(Account a, string pid, string code, string jobId)
     {
         string ticket = GetTicket(a.Cookie, pid);
+        if (string.IsNullOrEmpty(ticket) || ticket.IndexOfAny(new[] { '+', ' ', '\r', '\n', '\t' }) >= 0) throw new Exception("Roblox returned an unexpected launch ticket");   // '+' separates the launch fields
         long ts = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds;
         Random rnd = new Random(); string tracker = rnd.Next(100000, 175000).ToString() + rnd.Next(10000, 99999);
         string url = OverlayLogic.LauncherUrl(pid, jobId, code, tracker);

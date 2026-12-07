@@ -31,17 +31,34 @@ static class CodeNet
     public const int MaxSites = 10;
     public static string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
+    static readonly TimeSpan RxTime = TimeSpan.FromSeconds(2);   // page text is untrusted: a regex must never run unbounded
+
+    // follows at most 3 redirects, each https and on an allowed site (or staying on the start host), so an open redirect cannot send the request elsewhere
     public static string Get(string url, int ms)
     {
-        HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(url);
-        rq.UserAgent = UA; rq.Accept = "text/html,application/xhtml+xml"; rq.Timeout = ms; rq.ReadWriteTimeout = ms; rq.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate; rq.AllowAutoRedirect = true;
-        using (HttpWebResponse rs = (HttpWebResponse)rq.GetResponse())
-        using (Stream st = rs.GetResponseStream())
+        string startHost = HostOf(url);
+        for (int hop = 0; hop < 4; hop++)
         {
-            byte[] buf = new byte[16384]; MemoryStream ms2 = new MemoryStream(); int n;
-            while ((n = st.Read(buf, 0, buf.Length)) > 0) { ms2.Write(buf, 0, n); if (ms2.Length > 3000000) break; }
-            return Encoding.UTF8.GetString(ms2.ToArray());
+            HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(url);
+            rq.UserAgent = UA; rq.Accept = "text/html,application/xhtml+xml"; rq.Timeout = ms; rq.ReadWriteTimeout = ms; rq.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate; rq.AllowAutoRedirect = false;
+            using (HttpWebResponse rs = (HttpWebResponse)rq.GetResponse())
+            {
+                int code = (int)rs.StatusCode; string loc = rs.Headers["Location"];
+                if (code >= 300 && code < 400 && !string.IsNullOrEmpty(loc))
+                {
+                    Uri next = new Uri(new Uri(url), loc);
+                    if (next.Scheme != "https" || (next.Host != startHost && SiteKey(next.Host) == null)) throw new WebException("redirect to a site that is not allowed");
+                    url = next.AbsoluteUri; continue;
+                }
+                using (Stream st = rs.GetResponseStream())
+                {
+                    byte[] buf = new byte[16384]; MemoryStream ms2 = new MemoryStream(); int n;
+                    while ((n = st.Read(buf, 0, buf.Length)) > 0) { ms2.Write(buf, 0, n); if (ms2.Length > 3000000) break; }
+                    return Encoding.UTF8.GetString(ms2.ToArray());
+                }
+            }
         }
+        throw new WebException("too many redirects");
     }
 
     public static string CleanName(string n)
@@ -79,7 +96,7 @@ static class CodeNet
         {
             string b64 = m.Groups[1].Value; b64 = b64.PadRight(b64.Length + (4 - b64.Length % 4) % 4, '=').Replace('-', '+').Replace('_', '/'); string url;
             try { url = Encoding.UTF8.GetString(Convert.FromBase64String(b64)); } catch { continue; }
-            if (!url.StartsWith("http")) continue;
+            if (!url.StartsWith("https://")) continue;
             string key = SiteKey(HostOf(url)); if (key == null || seenSites.Contains(key) || url.EndsWith("/") && new Uri(url).AbsolutePath == "/") continue;
             seenSites.Add(key); urls.Add(url); if (urls.Count >= MaxSites) break;
         }
@@ -89,7 +106,7 @@ static class CodeNet
     // the page has to be about this game: most words of the game's name appear in its title or address
     static bool Relevant(string html, string url, string name)
     {
-        Match t = Regex.Match(html, @"<title[^>]*>(.*?)</title>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        Match t = Regex.Match(html, @"<title[^>]*>(.*?)</title>", RegexOptions.Singleline | RegexOptions.IgnoreCase, RxTime);
         string hay = ((t.Success ? WebUtility.HtmlDecode(t.Groups[1].Value) : "") + " " + url).ToLowerInvariant().Replace("-", " ").Replace("_", " ");
         List<string> toks = new List<string>();
         foreach (string w in Regex.Split(name.ToLowerInvariant(), @"[^\p{L}\p{N}]+")) if (w.Length >= 3 && w != "the" && w != "roblox" && w != "codes" && w != "code") toks.Add(w);
@@ -132,10 +149,10 @@ static class CodeNet
     public static List<CodeHit> Parse(string html)
     {
         List<CodeHit> res = new List<CodeHit>(); HashSet<string> seen = new HashSet<string>();
-        html = Regex.Replace(html, @"<(script|style|noscript|svg|template)\b.*?</\1>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-        html = Regex.Replace(html, @"<!--.*?-->", "", RegexOptions.Singleline);
+        html = Regex.Replace(html, @"<(script|style|noscript|svg|template)\b.*?</\1>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase, RxTime);
+        html = Regex.Replace(html, @"<!--.*?-->", "", RegexOptions.Singleline, RxTime);
         bool expired = false;
-        Regex part = new Regex(@"<h([1-6])\b[^>]*>(.*?)</h\1>|<li\b[^>]*>(.*?)</li>|<tr\b[^>]*>(.*?)</tr>|<p\b[^>]*>(.*?)</p>|<[a-z]+\b[^>]*\bdata-row=""([^""]*)""[^>]*>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        Regex part = new Regex(@"<h([1-6])\b[^>]*>(.*?)</h\1>|<li\b[^>]*>(.*?)</li>|<tr\b[^>]*>(.*?)</tr>|<p\b[^>]*>(.*?)</p>|<[a-z]+\b[^>]*\bdata-row=""([^""]*)""[^>]*>", RegexOptions.Singleline | RegexOptions.IgnoreCase, RxTime);
         foreach (Match m in part.Matches(html))
         {
             if (m.Groups[2].Success)   // heading: switches between the active and expired parts of the page
@@ -155,7 +172,7 @@ static class CodeNet
             }
             else if (m.Groups[4].Success)   // table row: code | reward | ...
             {
-                MatchCollection cells = Regex.Matches(inner, @"<t([dh])\b[^>]*>(.*?)</t\1>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+                MatchCollection cells = Regex.Matches(inner, @"<t([dh])\b[^>]*>(.*?)</t\1>", RegexOptions.Singleline | RegexOptions.IgnoreCase, RxTime);
                 if (cells.Count < 2 || cells[0].Groups[1].Value.ToLowerInvariant() == "h") continue;
                 code = TidyCode(Txt(cells[0].Groups[2].Value)); reward = TidyReward(Txt(cells[1].Groups[2].Value));
                 foreach (Match c in cells) if (Regex.IsMatch(Txt(c.Groups[2].Value), @"^(expired|inactive)$", RegexOptions.IgnoreCase)) rowExpired = true;
@@ -164,7 +181,7 @@ static class CodeNet
             {
                 string tx = Txt(inner);
                 if (m.Groups[5].Success && tx.Length < 45 && Regex.IsMatch(tx.ToLowerInvariant(), @"expired|inactive|no longer|old codes")) { expired = true; continue; }   // a bold "Expired codes" line
-                Match f = Regex.Match(inner, @"<(strong|b|code|kbd|button)\b[^>]*>(.*?)</\1>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+                Match f = Regex.Match(inner, @"<(strong|b|code|kbd|button)\b[^>]*>(.*?)</\1>", RegexOptions.Singleline | RegexOptions.IgnoreCase, RxTime);
                 if (!f.Success || Txt(inner.Substring(0, f.Index)).Length > 0) continue;
                 code = TidyCode(Txt(f.Groups[2].Value)); reward = Txt(inner.Substring(f.Index + f.Length));
                 if (!IsCode(code))   // "CODE - reward" all inside the bold part

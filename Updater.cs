@@ -173,7 +173,8 @@ partial class Program
             {
                 if (err != null) { updBusy = false; updBar.Go.Text = "Update now"; updBar.Go.Enabled = true; updBar.Go.Invalidate(); ToastShow("Update failed", err, Theme.Red); return; }
                 SaveSettings(); SavePlays();
-                try { Process.Start(Application.ExecutablePath); } catch { }
+                bool hidden = form == null || form.IsDisposed || !form.Visible;   // updated while sitting in the tray: come back in the tray
+                try { Process.Start(Application.ExecutablePath, hidden ? "--minimized" : ""); } catch { }
                 Environment.Exit(0);
             });
         }) { IsBackground = true }.Start();

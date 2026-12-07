@@ -1,6 +1,7 @@
 ﻿// Background running: close-to-tray, "Quit" in the tray menu, start with Windows, and the signal a newly opened MultiRbx uses to replace this one.
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -12,10 +13,22 @@ partial class Program
     static string QuitEventName { get { return "Local\\MultiRbxQuit-" + Environment.UserName; } }
 
     static string AutoStartCmd { get { return "\"" + Application.ExecutablePath + "\" --minimized"; } }
+    const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+    // Task Manager > Startup keeps the Run value but flags it disabled (odd first byte); that counts as off
     static bool AutoStartOn
     {
-        get { try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(RunKey)) return k != null && k.GetValue("MultiRbx") != null; } catch { return false; } }
+        get
+        {
+            try
+            {
+                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(RunKey)) if (k == null || k.GetValue("MultiRbx") == null) return false;
+                using (RegistryKey a = Registry.CurrentUser.OpenSubKey(ApprovedKey)) { byte[] v = a != null ? a.GetValue("MultiRbx") as byte[] : null; return v == null || v.Length == 0 || (v[0] & 1) == 0; }
+            }
+            catch { return false; }
+        }
     }
+    // only the real MultiRbx.exe may own the startup entry; a renamed dev/test build never takes it over
+    static bool OwnsAutoStart { get { return Environment.GetEnvironmentVariable("MULTIRBX_TEST") != "1" && string.Equals(Path.GetFileName(Application.ExecutablePath), "MultiRbx.exe", StringComparison.OrdinalIgnoreCase); } }
     static void SetAutoStart(bool on)
     {
         try
@@ -24,18 +37,20 @@ partial class Program
             {
                 if (on) k.SetValue("MultiRbx", AutoStartCmd); else k.DeleteValue("MultiRbx", false);
             }
+            if (on) using (RegistryKey a = Registry.CurrentUser.OpenSubKey(ApprovedKey, true)) if (a != null) a.DeleteValue("MultiRbx", false);   // clears a Task Manager disable
         }
         catch (Exception e) { ToastShow("Could not change startup", Redact(e.Message), Theme.Red); }
     }
     // Start with Windows is on by default: turned on once, then the user's switch in Settings is respected
     static void DefaultAutoStart()
     {
-        if (S.AutoStartAsked || Environment.GetEnvironmentVariable("MULTIRBX_TEST") == "1") return;
+        if (S.AutoStartAsked || !OwnsAutoStart) return;
         try { using (RegistryKey k = Registry.CurrentUser.CreateSubKey(RunKey)) k.SetValue("MultiRbx", AutoStartCmd); S.AutoStartAsked = true; SaveSettings(); } catch { }
     }
     // the app may have been moved or updated into another folder: keep the startup entry pointing at the exe that is running
     static void RepairAutoStart()
     {
+        if (!OwnsAutoStart) return;
         try
         {
             using (RegistryKey k = Registry.CurrentUser.OpenSubKey(RunKey, true))
