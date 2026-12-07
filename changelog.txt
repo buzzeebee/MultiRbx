@@ -1,0 +1,62 @@
+## 0.9.12
++ In-game panel | Press Home while Roblox is open to bring your alts into your main's server. Send everyone with one key or pick alts with the number keys, Leave a single alt or everyone, and pin the panel so it stays up. Your main is always the first card. Each card shows how long that account has been in its game. The Codes button lists the working codes for your main's game with one-click Copy. The gear opens panel settings: transparency, pop-up animation, close after sending, the open key (Home, Insert, End, Page Up/Down, F8-F10) and a small session timer you can drag to any corner of the screen. Turn it off in Settings.
+## 0.9.11
++ Codes tab | When an account joins a game, MultiRbx quietly checks about 10 code sites (no browser opens) and tells you when it finds working codes. Click the pop-up to open the new Codes tab: copy a code in one click, open a code to see what it gives, and mark codes used per account. Each code shows Working, Unknown or Expired, and NEW when it just appeared. Turn it off in Settings > Launching.
++ Start with Windows is now on by default | MultiRbx opens hidden in the tray when you sign in so playtime is never missed. Turn it off any time in Settings > Background.
+! Accounts toolbar | Select All and the filter no longer cover the 'Your Accounts' title on scaled displays.
++ Guided tour | The quick start is now a walkthrough on the real app: it dims everything and highlights one thing at a time (Accounts, Games, Launch, Playtime...). Nothing is added or launched. Shown once to everyone, replay from Settings.
++ Auto-add games | New setting (Launching) that adds a game to your Games tab the first time any account joins it. Off by default.
++ Wrapped personality: a new slide names your play style (Night Owl, Marathoner, Explorer and more) from when and how you play.
+! Text clipping | The numbers and labels on the Dashboard stat cards no longer clip, and the account toolbar and Launch Settings now rearrange correctly whenever the window is resized.
+## 0.9.10
+! Adding accounts | Fixed "WebView2 failed to start: Cannot change thread mode" when signing in to add an account.
+! Small screens | Text no longer gets cut off on smaller or scaled screens: titles have room, the account toolbar drops extra buttons when cramped, and Launch Settings wraps onto two rows.
+## 0.9.9
++ Quick start guide | A short, friendly walkthrough shows new users how to add accounts, add a game, launch, arrange windows and track playtime. Replay it any time from Settings > Background > Show tutorial.
+! Centering and cut-off text | Empty-state messages are centered, the toast "i" icon is a clean single circle, notifications no longer clip their second line, and long account names and the Multi-instance status fit.
+## 0.9.8
++ Redesigned update window | A fresh two-panel update screen that lists everything added, improved and fixed in each version.
+## 0.9.7
++ Runs in the tray | Closing the window keeps MultiRbx running so playtime keeps counting. Right-click the tray icon and choose Quit to exit. Turn it off in Settings > Background.
++ Start with Windows | Opens MultiRbx hidden in the tray when you sign in, so no playtime is missed after a restart.
++ Add current game | When an account is in a game, its dropdown (the arrow next to Launch) can add that game to your Games tab in one click.
+! Copy video clipboard | Copy video now retries and checks the clipboard, and opens the saved video's folder if Windows will not take it.
+! Copy video error | Fixed "Object is currently in use elsewhere" when copying a video.
+! Games tab | Your saved games now show right after opening or updating the app. They were saved all along, but the list did not load until you added a game.
+## 0.9.6
++ Built-in Wrapped music | Three original instrumental tracks are included, so everyone gets audio with no setup. Your own MP3s in the music folder still play too.
++ Video with music | Copy video includes the music for everyone.
+## 0.9.5
++ Automatic updates | MultiRbx checks for a new version when it opens and shows a banner. One click downloads, verifies and installs it, then reopens the app.
++ What's new after updating | A window lists everything that was added and fixed after each update.
++ Single window | Opening MultiRbx again now closes the old window instead of starting a second copy.
++ Music folder | The music folder now lives in %APPDATA%\MultiRbx\music, so it works wherever the app is copied.
+! Playtime and game updates | Playtime no longer counts a game update (a renamed title like "[UPD] ...") as a new game.
+! Wrapped music | It stops when you leave Wrapped, and is much quieter.
+! Music playback | Music plays again (switched to a newer Windows audio player).
+## 0.9.4
++ Wrapped music | Wrapped plays background music from the music folder, with a Music on/off button.
++ Copy video | Renders the animated Wrapped to an MP4 with the music and puts it on the clipboard, ready to paste into Discord.
+~ Copy image | Share is now called Copy image.
+## 0.9.3
++ Animated Wrapped | A Spotify-style story for the last 30 days or a full year, with a Copy image button for Discord (no Nitro needed).
++ Game icons | Game icons now show in the Playtime tab and in Wrapped.
+! Avatars | Accounts whose Roblox avatar is blocked or pending now show a generic avatar instead of a letter, and keep retrying for the real one.
+## 0.9.2
++ New Playtime tab | Rebuilt with Overview, Games, Statistics, Sessions and Wrapped views.
++ Monthly and yearly Wrapped | Total playtime, most played game, busiest day, longest session and streaks.
++ Changelog | The version card opens this changelog.
+! Resize scrollbar | Fixed a scrollbar sometimes appearing when the window is resized.
+! Window gaps | Fixed gaps between arranged Roblox windows.
+## 0.9.1
++ Playtime tracking | Playtime for every account, saved encrypted and backed up.
++ Tracker import | Import of Roblox Playtime Tracker history.
+## 0.9.0
++ Full redesign | New dashboard, accounts, games, activity and settings tabs.
++ Settings tab | Notifications, window arrangement and launch options.
++ Automatic backups | Saved data is backed up before it changes.
+! Multiple clients | Fixed Roblox closing the first client when a second one starts (MultiRbx holds both single-instance locks; use Take over if Roblox was already open).
+! Cookie privacy | Cookies are redacted from errors and logs.
+! Expired logins | Expired cookies are told apart from temporary network errors, so statuses no longer go stale.
+! Stability | Shared lists are now thread-safe.
+! Launch checks | Launches are verified (client started, account actually in the game) with one automatic retry.
