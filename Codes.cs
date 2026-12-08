@@ -11,11 +11,11 @@ class CodesView : Control
     public Func<long> Uid; public Func<long, Image> IconOf; public Action<string> Say; public string Info = "";
     int scroll, contentH; Point mouse = new Point(-1, -1); long pendingFocus;
     readonly List<KeyValuePair<Rectangle, Action>> hits = new List<KeyValuePair<Rectangle, Action>>();
-    readonly HashSet<string> open = new HashSet<string>(); readonly HashSet<long> collapsed = new HashSet<long>(), showExp = new HashSet<long>();
+    readonly HashSet<string> open = new HashSet<string>(); readonly HashSet<long> expanded = new HashSet<long>(), showExp = new HashSet<long>();
     static readonly Font Mono = new Font("Consolas", 11.5f, FontStyle.Bold), Chip = Theme.F(7.5f, true);
 
     public CodesView() { SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.AllPaintingInWmPaint, true); }
-    public void FocusGame(long place) { collapsed.Remove(place); pendingFocus = place; Invalidate(); }
+    public void FocusGame(long place) { expanded.Add(place); pendingFocus = place; Invalidate(); }
     protected override void OnMouseEnter(EventArgs e) { Focus(); base.OnMouseEnter(e); }
     protected override void OnMouseWheel(MouseEventArgs e) { SetScroll(scroll - e.Delta / 2); base.OnMouseWheel(e); }
     void SetScroll(int v) { v = Math.Max(0, Math.Min(Math.Max(0, contentH - Height), v)); if (v != scroll) { scroll = v; Invalidate(); } }
@@ -85,7 +85,7 @@ class CodesView : Control
             list.Sort(delegate(CodeItem a, CodeItem b) { int d = rk[a].CompareTo(rk[b]); if (d != 0) return d; d = b.IsNew.CompareTo(a.IsNew); return d != 0 ? d : b.Active.CompareTo(a.Active); });
             if (pendingFocus == cg.Place) { int target = y + scroll - 4; pendingFocus = 0; scroll = Math.Max(0, target); Invalidate(); return; }   // jump to this game, then repaint
 
-            bool col = collapsed.Contains(cg.Place); Rectangle hr = new Rectangle(0, y, W, 56);
+            bool col = !expanded.Contains(cg.Place); Rectangle hr = new Rectangle(0, y, W, 56);
             using (GraphicsPath p = Theme.Round(hr, 12)) { using (SolidBrush b = new SolidBrush(Theme.Row)) g.FillPath(b, p); using (Pen pen = new Pen(Theme.Border)) g.DrawPath(pen, p); }
             Rectangle ic = new Rectangle(12, y + 10, 36, 36); Image im = IconOf != null ? IconOf(cg.Place) : null;
             using (GraphicsPath ip = Theme.Round(ic, 9))
@@ -99,7 +99,7 @@ class CodesView : Control
             // chevron
             int cx = W - 28, cy = y + 28; using (Pen pen = new Pen(Theme.Muted, 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             { if (col) g.DrawLines(pen, new Point[] { new Point(cx - 4, cy - 3), new Point(cx, cy + 2), new Point(cx + 4, cy - 3) }); else g.DrawLines(pen, new Point[] { new Point(cx - 4, cy + 3), new Point(cx, cy - 2), new Point(cx + 4, cy + 3) }); }
-            long place = cg.Place; Hit(hr, delegate { if (collapsed.Contains(place)) collapsed.Remove(place); else collapsed.Add(place); Invalidate(); });
+            long place = cg.Place; Hit(hr, delegate { if (expanded.Contains(place)) expanded.Remove(place); else expanded.Add(place); Invalidate(); });
             y += 62;
             if (col) continue;
 

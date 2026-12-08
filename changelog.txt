@@ -1,3 +1,5 @@
+## 0.9.14
+~ Codes | Games on the Codes tab start collapsed. Click a game to see its codes.
 ## 0.9.13
 ! Start with Windows | The startup entry can only be set by the real MultiRbx.exe, so a test or renamed copy can no longer take it over and stop MultiRbx opening at sign-in. Disabling MultiRbx in Task Manager > Startup now shows as off in Settings, and turning it back on clears that.
 ! Updates | After an update, MultiRbx comes back hidden in the tray if it was hidden before.
