@@ -1,3 +1,5 @@
+## 0.9.15
+~ Windows security | MultiRbx.exe now carries its name, version and description, plus a standard Windows manifest, so Windows Defender and other scanners see a normal named program. Some scanners may still guess wrong about a new, unsigned program; if yours does, it is a false alarm.
 ## 0.9.14
 ~ Codes | Games on the Codes tab start collapsed. Click a game to see its codes.
 ## 0.9.13
